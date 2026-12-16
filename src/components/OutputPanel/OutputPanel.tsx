@@ -37,7 +37,11 @@ function Notices({ r }: { r: ActionResult }) {
         {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         {warn ? <TriangleAlert size={13} className="text-warning" /> : <Info size={13} className="text-info" />}
         <span className={warn ? 'text-warning' : 'text-muted'}>
-          {warn ? `${warn} information-loss warning${warn === 1 ? '' : 's'}` : r.warnings.length ? `${r.warnings.length} note(s)` : r.notes[0]}
+          {warn
+            ? `${r.warnings.length} conversion note${r.warnings.length === 1 ? '' : 's'} · ${warn} may lose data`
+            : r.warnings.length
+              ? `${r.warnings.length} note${r.warnings.length === 1 ? '' : 's'}`
+              : r.notes[0]}
         </span>
       </button>
       {open && (

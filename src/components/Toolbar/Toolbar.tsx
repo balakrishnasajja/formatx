@@ -47,7 +47,7 @@ export function FormatSelect() {
         <button
           type="button"
           aria-label="Input format"
-          title={mode === 'auto' ? 'Format is detected automatically — click to force a parser' : 'Format chosen manually'}
+          title={mode === 'auto' ? 'The format is detected automatically. Click to choose one yourself.' : 'You chose this format. Click to change it or switch back to auto-detect.'}
           className="flex h-7 max-w-[200px] items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2 text-left text-[12px] transition-colors hover:border-faint"
         >
           <FormatIcon id={shown} size={13} className="shrink-0 text-accent" />
@@ -104,13 +104,15 @@ export function DetectionBadge() {
     );
   }
   const manualMismatch = mode !== 'auto' && best && best.formatId !== mode && best.confidence > 0.6;
+  // When the user picked the format and detection agrees, the badge adds nothing.
+  if (mode !== 'auto' && !manualMismatch) return null;
   return (
     <Menu>
       <MenuTrigger asChild>
         <button type="button" aria-label="Detection details" className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1 py-0.5 hover:bg-surface-3">
           {best ? (
             <Badge tone={det.ambiguous ? 'warning' : manualMismatch ? 'info' : 'accent'}>
-              {mode === 'auto' ? '' : '≈ '}{DESCRIPTORS[best.formatId].short} {pct(best.confidence)}
+              {mode === 'auto' ? `${pct(best.confidence)} sure` : `Looks like ${DESCRIPTORS[best.formatId].short}`}
             </Badge>
           ) : (
             <Badge tone="neutral">Low confidence</Badge>

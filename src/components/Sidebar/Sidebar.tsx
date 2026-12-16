@@ -1,4 +1,4 @@
-import { ArrowRightLeft, ChevronDown, ChevronRight, CircleCheck, CircleX, FileUp, FlaskConical, History, Minimize2, Search, ShieldCheck, Sparkles, Star, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, ChevronDown, ChevronRight, CircleCheck, CircleX, FileUp, FlaskConical, History, Minimize2, Search, ShieldCheck, Sparkles, Star, Trash2, Wand2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { DESCRIPTORS, formatsByCategory } from '../../engines/catalog';
 import { useAppStore, type HistoryEntry } from '../../hooks/useAppStore';
@@ -6,7 +6,7 @@ import { loadSample, restoreSnapshot, setFormatMode } from '../../services/contr
 import { CATEGORY_LABELS, type FormatCategory, type FormatId } from '../../types/formats';
 import { formatBytes } from '../../utils/text';
 import { CATEGORY_ICONS, FormatIcon } from '../common/brand';
-import { cx, IconButton, SupportDot, Tooltip } from '../common/ui';
+import { cx, IconButton, Tooltip } from '../common/ui';
 
 function timeAgo(t: number): string {
   const s = Math.round((Date.now() - t) / 1000);
@@ -18,17 +18,24 @@ function timeAgo(t: number): string {
 
 const ACTION_ICONS = { beautify: Sparkles, minify: Minimize2, convert: ArrowRightLeft, validate: ShieldCheck, open: FileUp };
 
-function FormatRow({ id, active, favorite }: { id: FormatId; active: boolean; favorite: boolean }) {
+function FormatRow({ id, active, detected, favorite }: { id: FormatId; active: boolean; detected: boolean; favorite: boolean }) {
   const d = DESCRIPTORS[id];
   const toggleFavorite = useAppStore((s) => s.toggleFavorite);
+  const limited = d.support !== 'full';
   return (
-    <div className={cx('group flex h-6 items-center gap-2 rounded-md pl-2 pr-0.5 text-[12px] transition-colors', active ? 'bg-accent-soft text-text' : 'text-muted hover:bg-surface-3 hover:text-text')}>
-      <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setFormatMode(id)} title={`${d.description}\nClick to parse the input as ${d.name}.`}>
+    <div className={cx('group flex h-7 items-center gap-2 rounded-md pl-2 pr-0.5 text-[12.5px] transition-colors', active ? 'bg-accent-soft text-text' : 'text-muted hover:bg-surface-3 hover:text-text')}>
+      <button
+        type="button"
+        className="flex min-w-0 flex-1 items-center gap-2 text-left"
+        onClick={() => setFormatMode(id)}
+        title={`${d.name}: ${d.description}${limited ? '\nLimited support: some actions are not available.' : ''}\n\nClick to always treat the input as ${d.name}.`}
+      >
         <FormatIcon id={id} className={active ? 'text-accent' : 'text-faint group-hover:text-muted'} />
-        <span className="truncate">{d.name}</span>
-        <SupportDot level={d.support} />
+        <span className="truncate">{d.name.length > 16 ? d.short : d.name}</span>
+        {detected && <span className="shrink-0 rounded bg-accent/15 px-1 text-[9.5px] font-medium uppercase tracking-wide text-accent">detected</span>}
+        {limited && !detected && <span className="shrink-0 text-[10px] text-faint">limited</span>}
       </button>
-      <span className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+      <span className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <IconButton size="xs" label={`Load ${d.name} sample`} onClick={() => loadSample(id)}>
           <FlaskConical size={12} />
         </IconButton>
@@ -36,7 +43,6 @@ function FormatRow({ id, active, favorite }: { id: FormatId; active: boolean; fa
           <Star size={12} className={favorite ? 'fill-warning text-warning' : ''} />
         </IconButton>
       </span>
-      {favorite && <Star size={11} className="fill-warning text-warning group-hover:hidden" aria-hidden />}
     </div>
   );
 }
@@ -72,7 +78,6 @@ export function Sidebar() {
   const clearHistory = useAppStore((s) => s.clearHistory);
   const mode = useAppStore((s) => s.formatMode);
   const detected = useAppStore((s) => s.analysis?.formatId ?? null);
-  const active = mode === 'auto' ? detected : mode;
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Partial<Record<FormatCategory | 'recent' | 'favorites', boolean>>>({});
   const groups = useMemo(() => {
@@ -96,20 +101,36 @@ export function Sidebar() {
       <div className="p-1.5 pb-0">
         <label className="flex h-7 items-center gap-2 rounded-md border border-border bg-surface px-2 text-faint focus-within:border-accent">
           <Search size={13} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter formats…" className="w-full bg-transparent text-[12.5px] text-text outline-none placeholder:text-faint" aria-label="Filter formats" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search formats…" className="w-full bg-transparent text-[12.5px] text-text outline-none placeholder:text-faint" aria-label="Filter formats" />
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
+        {!query && (
+          <button
+            type="button"
+            onClick={() => setFormatMode('auto')}
+            title="FormatX recognises the format of whatever you paste. Pick a format below only if detection gets it wrong."
+            className={cx('mt-1.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] transition-colors', mode === 'auto' ? 'bg-accent-soft text-text' : 'text-muted hover:bg-surface-3 hover:text-text')}
+          >
+            <Wand2 size={14} className={mode === 'auto' ? 'text-accent' : 'text-faint'} />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{mode === 'auto' ? 'Auto-detect' : 'Auto-detect is off'}</span>
+              <span className="block truncate text-[10.5px] text-faint">
+                {mode === 'auto' ? (detected ? `Detected: ${DESCRIPTORS[detected].name}` : 'Paste data to detect it') : 'Click to turn it back on'}
+              </span>
+            </span>
+          </button>
+        )}
         {favorites.length > 0 && !query && (
           <section>
-            {header('favorites', 'Favorites', Star, favorites.length)}
-            {!collapsed.favorites && favorites.map((id) => <FormatRow key={`f-${id}`} id={id} active={active === id} favorite />)}
+            {header('favorites', 'Favorites', Star)}
+            {!collapsed.favorites && favorites.map((id) => <FormatRow key={`f-${id}`} id={id} active={mode === id} detected={mode === 'auto' && detected === id} favorite />)}
           </section>
         )}
-        {groups.map(({ category, formats }) => (
+        {groups.filter((g) => query || g.formats.some((d) => !favorites.includes(d.id))).map(({ category, formats }) => (
           <section key={category}>
-            {header(category, CATEGORY_LABELS[category], CATEGORY_ICONS[category], formats.length)}
-            {!collapsed[category] && formats.map((d) => <FormatRow key={d.id} id={d.id} active={active === d.id} favorite={favorites.includes(d.id)} />)}
+            {header(category, CATEGORY_LABELS[category], CATEGORY_ICONS[category])}
+            {!collapsed[category] && formats.filter((d) => query || !favorites.includes(d.id)).map((d) => <FormatRow key={d.id} id={d.id} active={mode === d.id} detected={mode === 'auto' && detected === d.id} favorite={favorites.includes(d.id)} />)}
           </section>
         ))}
         {!query && (
@@ -126,14 +147,8 @@ export function Sidebar() {
           </section>
         )}
       </div>
-      <div className="flex items-center gap-3 border-t border-border px-3 py-1 text-[10.5px] text-faint">
-        <span className="flex items-center gap-1">
-          <SupportDot level="full" /> Full
-        </span>
-        <span className="flex items-center gap-1">
-          <SupportDot level="partial" /> Partial
-        </span>
-        <span className="ml-auto">{Object.keys(DESCRIPTORS).length} formats</span>
+      <div className="truncate border-t border-border px-3 py-1.5 text-[10.5px] text-faint">
+        {Object.keys(DESCRIPTORS).length} formats · hover to star or try a sample
       </div>
     </nav>
   );

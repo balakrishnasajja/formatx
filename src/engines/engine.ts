@@ -1,4 +1,4 @@
-import { countDiagnostics, type Diagnostic } from '../types/diagnostics';
+import type { Diagnostic } from '../types/diagnostics';
 import type { ActionRequest, ActionResult, AnalysisResult, AnalyzeRequest, DetectionReport } from '../types/engine';
 import type { FormatModule, ModuleContext } from '../types/module';
 import { encodeBinaryText } from '../utils/bytes';
@@ -169,8 +169,6 @@ export async function runAction(req: ActionRequest): Promise<ActionResult> {
       }
     }
 
-    const counts = countDiagnostics(warnings);
-    if (counts.warning > 0 && req.action === 'convert') notes.unshift(`${counts.warning} information-loss warning(s) — review them before using the output.`);
     if (v.report.counts.error > 0) notes.unshift('Formatted anyway: the validator reported errors that may be false positives for this dialect.');
     return {
       ok: true,
