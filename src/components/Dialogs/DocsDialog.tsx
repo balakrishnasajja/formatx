@@ -10,6 +10,7 @@ export const SHORTCUTS: [string, string][] = [
   ['Shift Alt F', 'Beautify'],
   ['Shift Alt M', 'Minify'],
   ['Shift Alt V', 'Validate and open Problems'],
+  ['Shift Alt R', 'Auto-fix JSON (repairs the whole document; Ctrl Z undoes it)'],
   ['Shift Alt C', 'Convert (choose target)'],
   ['Shift Alt D', 'Switch back to automatic detection'],
   ['Shift Alt Y', 'Copy output'],
@@ -50,6 +51,7 @@ export function DocsDialog() {
             <ol className="list-decimal space-y-1 pl-5">
               <li>Paste, type, drop a file or load a sample. Detection runs automatically; use the format selector to force a parser.</li>
               <li>The status pill shows whether the document is valid. Click it — or a problem — to jump to the exact position.</li>
+              <li>Broken JSON? Click Auto-fix to repair it in one step (missing values, commas and quotes, line breaks inside strings, unclosed brackets…). It only applies when the result is valid JSON, and Ctrl+Z undoes it.</li>
               <li>Beautify (default live action), Minify or Convert. Conversions list what information can be lost before you run them.</li>
               <li>Copy or download the result, or move it back into the input to keep working.</li>
             </ol>

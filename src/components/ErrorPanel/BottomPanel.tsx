@@ -1,7 +1,7 @@
-import { Activity, ChevronDown, CircleCheck, CircleX, Info, Lightbulb, ListChecks, ScrollText, TriangleAlert, Wrench } from 'lucide-react';
+import { Activity, ChevronDown, CircleCheck, CircleX, Info, Lightbulb, ListChecks, ScrollText, TriangleAlert, Wand2, Wrench } from 'lucide-react';
 import { DESCRIPTORS } from '../../engines/catalog';
 import { useAppStore } from '../../hooks/useAppStore';
-import { applyQuickFix, revealDiagnostic } from '../../services/controller';
+import { applyQuickFix, autoFixJson, canAutoFix, revealDiagnostic } from '../../services/controller';
 import { editors } from '../../services/editorRegistry';
 import type { Diagnostic, Severity } from '../../types/diagnostics';
 import { formatBytes } from '../../utils/text';
@@ -94,6 +94,16 @@ function Problems() {
             </button>
           );
         })}
+        {counts.error > 0 && canAutoFix(analysis?.formatId) && (
+          <button
+            type="button"
+            onClick={() => autoFixJson()}
+            title="Repair the whole document at once (undo with Ctrl+Z)"
+            className="fx-magic ml-1 inline-flex h-6 items-center gap-1 rounded-md border px-2 text-[11.5px] font-semibold"
+          >
+            <Wand2 size={12} /> Auto-fix all
+          </button>
+        )}
         {analysis?.validation.truncated && <span className="ml-2 text-[11px] text-warning">Showing the first 1,000 problems</span>}
         <span className="ml-auto truncate text-[11px] text-faint">{analysis?.validation.validator}</span>
       </div>

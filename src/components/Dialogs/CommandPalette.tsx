@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DESCRIPTORS, FORMAT_ORDER } from '../../engines/catalog';
 import { conversionTargets } from '../../engines/converters/targets';
 import { useAppStore } from '../../hooks/useAppStore';
-import { clearInput, copyOutput, downloadOutput, loadSample, pasteFromClipboard, resetWorkspace, runAction, setFormatMode, useOutputAsInput, validateNow } from '../../services/controller';
+import { autoFixJson, clearInput, copyOutput, downloadOutput, loadSample, pasteFromClipboard, resetWorkspace, runAction, setFormatMode, useOutputAsInput, validateNow } from '../../services/controller';
 import { FormatIcon } from '../common/brand';
 import { cx, Kbd } from '../common/ui';
 
@@ -33,6 +33,7 @@ export function CommandPalette() {
       { id: 'beautify', group: 'Actions', label: 'Beautify', hint: 'Shift Alt F', run: () => void runAction('beautify') },
       { id: 'minify', group: 'Actions', label: 'Minify', hint: 'Shift Alt M', run: () => void runAction('minify') },
       { id: 'validate', group: 'Actions', label: 'Validate', hint: 'Shift Alt V', run: () => void validateNow() },
+      { id: 'autofix', group: 'Actions', label: 'Auto-fix JSON', hint: 'Shift Alt R', run: () => autoFixJson() },
       { id: 'copy', group: 'Actions', label: 'Copy output', hint: 'Shift Alt Y', run: () => void copyOutput() },
       { id: 'download', group: 'Actions', label: 'Download output', hint: 'Ctrl S', run: () => downloadOutput() },
       { id: 'use', group: 'Actions', label: 'Use output as input', run: () => useOutputAsInput() },

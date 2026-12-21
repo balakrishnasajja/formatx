@@ -209,6 +209,77 @@ body {
   animation: fx-pulse-dot 1.2s ease-in-out infinite;
 }
 
+/* --- Auto-fix ----------------------------------------------------------- */
+/* The "magic" action: brand gradient, readable on both themes. */
+.fx-magic {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 1px 2px rgb(0 0 0 / 0.25);
+}
+/* On the dark theme the light accents need deeper stops to keep white text readable. */
+[data-theme='dark'] .fx-magic {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 78%, #000), color-mix(in srgb, var(--accent-2) 78%, #000));
+}
+.fx-magic:hover {
+  filter: brightness(1.1);
+}
+.fx-magic:active {
+  filter: brightness(0.95);
+}
+
+/* A soft ring that pulses a few times when the button first asks for attention. */
+@keyframes fx-attention {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 0 0 0 color-mix(in srgb, var(--accent-2) 55%, transparent);
+  }
+  60% {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 0 0 5px color-mix(in srgb, var(--accent-2) 0%, transparent);
+  }
+}
+.fx-attention {
+  animation: fx-attention 1.5s ease-out 3;
+}
+
+/* Floating card inside the editor: gradient hairline on top. */
+.fx-fix-card {
+  position: relative;
+  background: color-mix(in srgb, var(--elevated) 94%, transparent);
+  backdrop-filter: blur(10px);
+}
+.fx-fix-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.fx-fix-card[data-tone='success']::before {
+  background: var(--success);
+}
+
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fx-rise {
+  animation: fx-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

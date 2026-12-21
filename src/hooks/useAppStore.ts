@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import type { FixGroup } from '../parsers/json/repair';
 import type { Severity } from '../types/diagnostics';
 import type { ActionKind, ActionResult, AnalysisResult } from '../types/engine';
 import type { FormatId } from '../types/formats';
@@ -46,7 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
 export interface HistoryEntry {
   id: string;
   time: number;
-  action: ActionKind | 'validate' | 'open';
+  action: ActionKind | 'validate' | 'open' | 'autofix';
   formatId: FormatId | null;
   targetFormatId?: FormatId;
   ok: boolean;
@@ -116,6 +117,8 @@ interface AppState {
   docsTab: string;
   confirm: ConfirmRequest | null;
   engineStatus: string;
+  /** Result of the last JSON auto-fix; shown while the document is unchanged since (`docVersion`). */
+  lastAutoFix: { fixes: FixGroup[]; total: number; docVersion: number } | null;
 
   set: (patch: Partial<AppState>) => void;
   setOptions: (patch: Partial<FormatOptions>) => void;
@@ -160,6 +163,7 @@ export const useAppStore = create<AppState>()(
       docsTab: 'overview',
       confirm: null,
       engineStatus: 'starting',
+      lastAutoFix: null,
 
       set: (patch) => set(patch),
       setOptions: (patch) => set((s) => ({ options: { ...s.options, ...patch } })),

@@ -16,7 +16,7 @@ function timeAgo(t: number): string {
   return `${Math.floor(s / 86400)}d ago`;
 }
 
-const ACTION_ICONS = { beautify: Sparkles, minify: Minimize2, convert: ArrowRightLeft, validate: ShieldCheck, open: FileUp };
+const ACTION_ICONS = { beautify: Sparkles, minify: Minimize2, convert: ArrowRightLeft, validate: ShieldCheck, open: FileUp, autofix: Wand2 };
 
 function FormatRow({ id, active, detected, favorite }: { id: FormatId; active: boolean; detected: boolean; favorite: boolean }) {
   const d = DESCRIPTORS[id];

@@ -4,13 +4,14 @@ import { useCallback, useRef, useState } from 'react';
 import { DESCRIPTORS, formatsByCategory } from '../../engines/catalog';
 import { useAppStore } from '../../hooks/useAppStore';
 import { useEditorTheme } from '../../hooks/useTheme';
-import { analyzeNow, copyOutput, downloadOutput, languageFor, loadSample, openFile, pasteFromClipboard, runAction, scheduleWorkspaceSave, setFormatMode, validateNow } from '../../services/controller';
+import { analyzeNow, autoFixJson, copyOutput, downloadOutput, languageFor, loadSample, openFile, pasteFromClipboard, runAction, scheduleWorkspaceSave, setFormatMode, validateNow } from '../../services/controller';
 import { editors } from '../../services/editorRegistry';
 import { CATEGORY_LABELS } from '../../types/formats';
 import { formatBytes } from '../../utils/text';
 import { FormatIcon } from '../common/brand';
 import { cx, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Tooltip } from '../common/ui';
 import { DropOverlay } from '../FileUpload/DropOverlay';
+import { AutoFixCard } from './AutoFixCard';
 import { CodeEditor } from './CodeEditor';
 
 /** FormatX commands inside Monaco: keyboard shortcuts, context menu and the F1 palette. */
@@ -21,6 +22,7 @@ function registerEditorActions(editor: Monaco.editor.IStandaloneCodeEditor, mona
   add('beautify', 'Beautify', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyF], () => void runAction('beautify'), 1);
   add('minify', 'Minify', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyM], () => void runAction('minify'), 2);
   add('validate', 'Validate', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyV], () => void validateNow(), 3);
+  add('autofix', 'Auto-fix JSON', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyR], () => autoFixJson(), 3.5);
   add('convert', 'Convert…', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyC], () => useAppStore.getState().openDialog('convert', true), 4);
   add('detect', 'Auto-detect format', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyD], () => setFormatMode('auto'), 5);
   add('copy-output', 'Copy output', [KeyMod.Shift | KeyMod.Alt | KeyCode.KeyY], () => void copyOutput(), 6);
@@ -178,6 +180,7 @@ export function InputPanel() {
             lineNumbersMinChars: 3,
           }}
         />
+        <AutoFixCard />
         {dragging && <DropOverlay />}
       </div>
     </section>

@@ -1,5 +1,6 @@
 import { DESCRIPTORS, fileExtensionFor, mimeTypeFor } from '../engines/catalog';
 import { engine } from '../engines/worker/client';
+import { groupFixes, repairJson, summarizeFixes, type RepairResult } from '../parsers/json/repair';
 import { SAMPLES } from '../parsers/samples';
 import { useAppStore } from '../hooks/useAppStore';
 import type { Diagnostic } from '../types/diagnostics';
@@ -272,6 +273,78 @@ export function applyQuickFix(d: Diagnostic) {
   if (!d.fix) return;
   const ok = editors.applyEdits(d.fix.edits);
   if (ok) store().toast('success', `Applied: ${d.fix.title}. Press Ctrl+Z to undo.`);
+}
+
+const AUTO_FIX_FORMATS: readonly FormatId[] = ['json', 'jsonc', 'json5'];
+
+/** Auto-fix is offered for the JSON family (and for unrecognized input that looks like JSON). */
+export function canAutoFix(formatId: FormatId | null | undefined): boolean {
+  return !!formatId && AUTO_FIX_FORMATS.includes(formatId);
+}
+
+/** True when auto-fix applies to the current analysis: JSON, or unrecognized input whose best guess is JSON. */
+export function autoFixApplies(analysis: AnalysisResult | null, formatMode: FormatId | 'auto'): boolean {
+  const formatId = formatMode !== 'auto' ? formatMode : analysis?.formatId;
+  if (canAutoFix(formatId)) return true;
+  return !formatId && !!analysis?.detection.candidates.some((c) => canAutoFix(c.formatId));
+}
+
+const PREVIEW_LIMIT = 1_000_000;
+
+/** Dry run of auto-fix on the current input (null for very large documents). Does not change anything. */
+export function previewAutoFix(): RepairResult | null {
+  const input = editors.getInput();
+  if (!input.trim() || input.length > PREVIEW_LIMIT) return null;
+  const s = store();
+  const formatId = (s.formatMode !== 'auto' ? s.formatMode : s.analysis?.formatId) ?? null;
+  return repairJson(input, { keepComments: formatId === 'jsonc' });
+}
+
+/** Undo the last auto-fix (it was applied as a single editor edit). */
+export function undoAutoFix() {
+  store().set({ lastAutoFix: null });
+  editors.trigger('undo');
+}
+
+/**
+ * Repair the whole input as JSON in one undoable edit: missing values, raw line
+ * breaks in strings, missing/trailing commas, unquoted keys, single quotes,
+ * unclosed brackets and more. Nothing changes unless the result is valid JSON.
+ */
+export function autoFixJson() {
+  const s = store();
+  const input = editors.getInput();
+  if (!input.trim()) {
+    s.toast('info', 'The input is empty — paste some JSON to fix.');
+    return;
+  }
+  const formatId = (s.formatMode !== 'auto' ? s.formatMode : s.analysis?.formatId) ?? null;
+  if (!canAutoFix(formatId) && !/^\s*(?:```|[[{])/.test(input)) {
+    s.toast('info', `Auto-fix repairs JSON documents${formatId ? `; this input is ${DESCRIPTORS[formatId].name}` : ''}.`);
+    return;
+  }
+  const started = performance.now();
+  const r = repairJson(input, { keepComments: formatId === 'jsonc' });
+  const durationMs = performance.now() - started;
+  if (!r.ok) {
+    s.log_('warn', `Auto-fix could not produce valid JSON: ${r.error}`, durationMs);
+    s.toast('error', `Auto-fix could not repair this JSON (${r.error}). Fix the remaining problem by hand — see Problems.`);
+    s.set({ bottomOpen: true, bottomTab: 'problems' });
+    return;
+  }
+  if (!r.fixes.length) {
+    s.toast('info', 'Nothing to fix — this is already valid JSON.');
+    return;
+  }
+  editors.setInput(r.text);
+  store().set({ lastAutoFix: { fixes: groupFixes(r.fixes), total: r.fixes.length, docVersion: store().docVersion } });
+  // Repaired text is strict JSON; a manual non-JSON format choice would no longer fit.
+  if (s.formatMode !== 'auto' && !canAutoFix(s.formatMode)) s.set({ formatMode: 'auto' });
+  const lines = summarizeFixes(r.fixes);
+  for (const l of lines) s.log_('info', `Auto-fix: ${l}`);
+  const n = r.fixes.length;
+  s.log_('info', `Auto-fix applied ${n} fix(es)`, durationMs);
+  s.addHistory({ action: 'autofix', formatId: canAutoFix(formatId) ? formatId : 'json', ok: true, summary: `Auto-fixed ${n} JSON issue${n === 1 ? '' : 's'}`, inputBytes: utf8Length(input), outputBytes: utf8Length(r.text), durationMs });
 }
 
 export function revealDiagnostic(d: Diagnostic) {
