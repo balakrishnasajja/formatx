@@ -19,12 +19,13 @@ import {
   Star,
   TriangleAlert,
   Undo2,
+  Wand2,
 } from 'lucide-react';
 import { DESCRIPTORS, formatsByCategory } from '../../engines/catalog';
 import { conversionTargets } from '../../engines/converters/targets';
 import { useAppStore } from '../../hooks/useAppStore';
 import { editors } from '../../services/editorRegistry';
-import { clearInput, copyOutput, downloadOutput, resetWorkspace, runAction, setFormatMode, validateNow } from '../../services/controller';
+import { autoFixApplies, autoFixJson, clearInput, copyOutput, downloadOutput, resetWorkspace, runAction, setFormatMode, validateNow } from '../../services/controller';
 import { CATEGORY_LABELS, type FormatId } from '../../types/formats';
 import { FormatIcon } from '../common/brand';
 import { Badge, Button, cx, IconButton, Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger, Separator, SupportDot, Tooltip } from '../common/ui';
@@ -244,17 +245,49 @@ export function ConvertButton({ compact }: { compact?: boolean }) {
   );
 }
 
+/**
+ * Repairs broken JSON in one click. Shown for JSON input: a quiet icon while the
+ * document is valid, the highlighted (gradient) action while it has errors.
+ */
+export function AutoFixButton() {
+  const applies = useAppStore((s) => autoFixApplies(s.analysis, s.formatMode));
+  const errors = useAppStore((s) => s.analysis?.validation.counts.error ?? 0);
+  if (!applies) return null;
+  if (errors === 0) {
+    return (
+      <IconButton label="Auto-fix JSON (Shift+Alt+R) — nothing to fix right now" variant="subtle" onClick={() => autoFixJson()}>
+        <Wand2 size={13} />
+      </IconButton>
+    );
+  }
+  return (
+    <Tooltip content="Repair this JSON in one step: missing values, commas, quotes, line breaks in strings, unclosed brackets… (Shift+Alt+R · undo with Ctrl+Z)">
+      <button
+        type="button"
+        onClick={() => autoFixJson()}
+        className="fx-magic fx-attention inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition-[filter]"
+      >
+        <Wand2 size={13} />
+        <span className="hidden sm:inline">Auto-fix</span>
+      </button>
+    </Tooltip>
+  );
+}
+
 /** Action cluster of the unified command bar (lives in the header row). */
 export function ToolbarActions() {
   const formatId = useEffectiveFormat();
   const caps = formatId ? DESCRIPTORS[formatId].capabilities : null;
   const running = useAppStore((s) => s.output.status === 'running');
   const hasOutput = useAppStore((s) => s.output.status === 'done' && s.output.result.ok);
+  // While Auto-fix is the highlighted action, Beautify steps back so the two don't compete.
+  const fixFirst = useAppStore((s) => autoFixApplies(s.analysis, s.formatMode) && (s.analysis?.validation.counts.error ?? 0) > 0);
   return (
     <>
       <div className="flex items-center gap-1">
+        <AutoFixButton />
         <Tooltip content="Beautify / pretty-print (Shift+Alt+F)">
-          <Button variant="primary" icon={running ? <LoaderCircle size={13} className="animate-spin" /> : <Sparkles size={13} />} disabled={!caps?.beautify} onClick={() => void runAction('beautify')}>
+          <Button variant={fixFirst ? 'subtle' : 'primary'} icon={running ? <LoaderCircle size={13} className="animate-spin" /> : <Sparkles size={13} />} disabled={!caps?.beautify} onClick={() => void runAction('beautify')}>
             <span className="hidden sm:inline">Beautify</span>
           </Button>
         </Tooltip>

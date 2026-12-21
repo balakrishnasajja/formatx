@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { copyOutput, downloadOutput, runAction, setFormatMode, validateNow } from '../services/controller';
+import { autoFixJson, copyOutput, downloadOutput, runAction, setFormatMode, validateNow } from '../services/controller';
 import { useAppStore } from './useAppStore';
 
 /**
@@ -49,6 +49,7 @@ export function useShortcuts(): void {
           f: () => void runAction('beautify'),
           m: () => void runAction('minify'),
           v: () => void validateNow(),
+          r: () => autoFixJson(),
           c: () => s.openDialog('convert', true),
           d: () => setFormatMode('auto'),
           y: () => void copyOutput(),
